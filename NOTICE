@@ -1,0 +1,37 @@
+Pulse — third-party notices
+
+Pulse itself is licensed under the MIT License (see LICENSE).
+
+===============================================================================
+PawnIO driver  (installed separately by the user; NOT bundled)
+  https://pawnio.eu
+  The CPU-temperature helper requires the signed PawnIO kernel driver. Pulse does
+  not redistribute it; the user installs PawnIO_setup.exe from the official site.
+  PawnIO is copyright (c) namazso and is distributed under its own terms.
+
+===============================================================================
+PawnIO.Modules — IntelMSR module blob (LGPL-2.1)
+  Fetched at build time from:
+  https://github.com/namazso/PawnIO.Modules/releases/tag/0.2.12
+  File: IntelMSR.bin
+  Source: https://github.com/namazso/PawnIO.Modules
+  License: GNU Lesser General Public License v2.1 (copy in assets/pawnio/COPYING)
+  The blob is loaded into the PawnIO driver through the driver's documented
+  IOCTL interface. It is not committed to this repository; bootstrap.cmd fetches
+  it from the official release.
+
+===============================================================================
+Rust crates (MIT OR Apache-2.0)
+  windows / windows-core / windows-* — Microsoft, MIT OR Apache-2.0
+  serde / serde_json / serde_derive — David Tolnay et al., MIT OR Apache-2.0
+  itoa, ryu, memchr, proc-macro2, quote, syn, unicode-ident, zmij — MIT OR Apache-2.0
+
+===============================================================================
+Rust standard library and toolchain
+  MIT OR Apache-2.0, with LLVM exceptions as documented by the Rust project.
+
+===============================================================================
+Build-only tools (not redistributed with the executable)
+  rustup / Rust toolchain — MIT OR Apache-2.0
+  MSYS2 mingw-w64 binutils (GNU as) — GPLv3
+  Node.js — MIT (used only by bootstrap scripts)

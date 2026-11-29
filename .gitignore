@@ -1,0 +1,6 @@
+/target
+/tools
+/dist
+/assets/pawnio/*.bin
+/settings*.json
+*.log
