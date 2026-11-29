@@ -37,7 +37,13 @@ $toolchain = Get-ChildItem (Join-Path $env:RUSTUP_HOME 'toolchains') -Directory 
 if (-not $toolchain) { throw 'GNU Rust toolchain not found; delete tools\rustup and re-run bootstrap.' }
 $selfContained = Join-Path $toolchain.FullName 'lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained'
 
-if (-not (Test-Path (Join-Path $selfContained 'as.exe'))) {
+$asPath = Join-Path $selfContained 'as.exe'
+$asOk = Test-Path $asPath
+if ($asOk) {
+    & $asPath --version *> $null
+    if ($LASTEXITCODE -ne 0) { $asOk = $false }
+}
+if (-not $asOk) {
     Write-Host 'Fetching GNU assembler (MSYS2 binutils) for dlltool...'
     $deps = Join-Path $Tools 'msys2-deps'
     New-Item -ItemType Directory -Force -Path $deps | Out-Null
