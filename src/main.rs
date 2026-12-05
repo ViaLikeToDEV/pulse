@@ -8,6 +8,7 @@ mod metrics;
 mod perf;
 mod render;
 mod startup;
+mod theme;
 mod tray;
 mod util;
 mod window;

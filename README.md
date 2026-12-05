@@ -17,6 +17,10 @@ overlay without the ads, images, background services or heavy GUI.
   unlocks it for dragging.
 * **Flexible:** draggable position (persisted per monitor), opacity, 100–5000 ms update rate,
   per-row toggles, configurable colors/thresholds/hotkeys.
+* **Display modes:** solid panel or a fully transparent text-only background, full rows or
+  minimal `CPU 10%` readouts, and a one-line horizontal or stacked vertical arrangement.
+* **10 style presets:** Classic (default, the original look), Midnight, Neon, Terminal, Carbon,
+  Ocean, Sakura, Amber, Mono and Paper, with every style value editable in `settings.json`.
 * **Lightweight:** a single ~2 MB executable written in Rust, using Win32 + Direct2D and
   `UpdateLayeredWindow`. No .NET, no Electron/WebView, no network access, no telemetry.
 
@@ -67,8 +71,9 @@ The overlay is **click-through by default**.
 | Settings file | Tray → *Open settings file* (`%LOCALAPPDATA%\PulseOverlay\settings.json`) |
 
 Tray menu: show/hide, click-through, drag position, opacity (40/55/70/85/100 %), update rate
-(100/250/500/1000/2000/5000 ms), position presets and per-monitor moves, row toggles,
-CPU-temperature helper, start with Windows, settings, diagnostics, about, exit.
+(100/250/500/1000/2000/5000 ms), position presets and per-monitor moves, row toggles, display
+modes (background, minimal, horizontal/vertical), 10 style presets, CPU-temperature helper,
+start with Windows, settings, diagnostics, about, exit.
 
 ## Configuration
 
@@ -82,7 +87,10 @@ CPU-temperature helper, start with Windows, settings, diagnostics, about, exit.
   "clickThrough": true,
   "position": { "x": null, "y": null, "monitor": null, "margin": 16, "anchor": "top-right" },
   "scale": 1.0,
-  "font": { "family": "Segoe UI", "sizeDip": 13.0 },
+  "font": { "family": "Segoe UI", "sizeDip": 13.0, "weight": "semibold" },
+  "display": { "background": true, "minimal": false, "orientation": "vertical" },
+  "panel": { "cornerRadius": 8, "border": true, "borderColor": "#FFFFFF17",
+             "borderWidth": 1.0, "gradient": false, "gradientColor": "#1A2330" },
   "rows": { "cpu": true, "gpu": true, "igpu": false, "ram": true,
             "cpuTemp": true, "gpuTemp": true, "sysTemp": false, "vram": true },
   "colors": { "bg": "#0B0F14", "text": "#FFFFFF", "label": "#9AA4B2",
@@ -96,6 +104,31 @@ CPU-temperature helper, start with Windows, settings, diagnostics, about, exit.
 ```
 
 Values are clamped on load; malformed files are backed up as `settings.bad.json`.
+
+### Display modes
+
+All three are under tray → **Display** and in `settings.json`:
+
+* `display.background` (default `true`) — draws the rounded panel, optional gradient and border.
+  Set it to `false` for text-only output; the opacity setting still applies to the text.
+* `display.minimal` (default `false`) — hides the bars and the temperature/VRAM detail column,
+  leaving `LABEL VALUE` (for example `CPU 10%`). The CPU temperature, GPU temperature and VRAM
+  row toggles only affect full mode.
+* `display.orientation` — `"vertical"` (default, one metric per line) or `"horizontal"` (all
+  metrics on one line). Full horizontal mode draws each metric as a compact tile; minimal
+  horizontal mode is a single `CPU 10%   GPU 20%   RAM 30%` line.
+
+### Style presets
+
+Tray → **Style** offers ten built-in looks: **Classic** (the default and the original look),
+Midnight, Neon, Terminal, Carbon, Ocean, Sakura, Amber, Mono and Paper. Selecting one writes its
+colors, font family/weight, corner radius, border and optional gradient into the configuration;
+it never changes the display mode, row set or position.
+
+Every style value stays editable in `settings.json`: `colors`, `font.family`, `font.weight`
+(`light`, `normal`, `semibold` or `bold`), and the `panel` block. Editing any style value makes
+the tray show **Custom**; choosing a preset again restores that preset. Paper is a light theme
+and looks best at 85–100 % opacity.
 
 ## CPU package temperature (optional)
 
@@ -157,6 +190,8 @@ powershell -ExecutionPolicy Bypass -File scripts\bench.ps1 30            # budge
 
 ```
 src/main.rs        mode dispatch (overlay, bridge, setup, diagnose, perf)
+src/config.rs      settings schema, validation, load/save
+src/theme.rs       built-in style presets
 src/window.rs      Win32 window, message loop, tray menu, hotkeys, drag/config wiring
 src/render.rs      Direct2D/DirectWrite -> DIB -> UpdateLayeredWindow
 src/metrics.rs     CPU, RAM, NVML, PDH, DXGI, bridge reader

@@ -79,5 +79,6 @@ deliberate trade-offs for this feature set.
 
 The overlay keeps a 32-bpp top-down DIB and one D2D DC render target for its lifetime; it
 recreates the DIB only when the panel size changes. It repaints only when a rounded displayed
-value, row set, DPI, scale, opacity or click-through state changes, so an idle overlay at 1 s
-updates a handful of times per minute.
+value, row set, DPI, scale, opacity, background/minimal/orientation state, style change or
+click-through state changes, so an idle overlay at 1 s updates a handful of times per minute.
+Gradient brushes are created only while a repaint is in progress.

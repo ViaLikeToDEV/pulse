@@ -40,6 +40,7 @@ use crate::metrics::{Metrics, SampleOptions, Snapshot};
 use crate::perf;
 use crate::render::{build_layout, Layout, Renderer};
 use crate::startup;
+use crate::theme;
 use crate::tray;
 use crate::util;
 
@@ -67,6 +68,12 @@ const CMD_POLL: u32 = 210;
 const CMD_ANCHOR: u32 = 220;
 const CMD_ROW: u32 = 230;
 const CMD_MONITOR: u32 = 300;
+
+const CMD_DISPLAY_BG: u32 = 120;
+const CMD_DISPLAY_MINIMAL: u32 = 121;
+const CMD_DISPLAY_HORIZONTAL: u32 = 122;
+const CMD_DISPLAY_VERTICAL: u32 = 123;
+const CMD_THEME: u32 = 130;
 
 static APP: AtomicPtr<AppState> = AtomicPtr::new(std::ptr::null_mut());
 
@@ -198,7 +205,8 @@ impl AppState {
         let key = snapshot_key(&self.snapshot, &self.layout)
             ^ ((self.dpi_scale * 100.0) as u64).rotate_left(17)
             ^ ((self.config.scale * 100.0) as u64).rotate_left(29)
-            ^ (self.click_through as u64).rotate_left(41);
+            ^ (self.click_through as u64).rotate_left(41)
+            ^ (self.config.display.background as u64).rotate_left(53);
         if !force && key == self.last_key {
             return;
         }
@@ -395,19 +403,9 @@ impl AppState {
             .and_then(|name| monitors.iter().find(|m| m.name == name))
             .map(|m| m.work)
             .unwrap_or_else(|| self.current_work_area());
-        let (w, h) = self
-            .renderer
-            .as_ref()
-            .map(|_| self.layout.pixel_size(&self.config, self.dpi_scale))
-            .unwrap_or((258, 100));
+        let (w, h) = self.layout.pixel_size(&self.config, self.dpi_scale);
         let margin = self.config.position.margin;
-        let (x, y) = match anchor {
-            "top-left" => (work.left + margin, work.top + margin),
-            "bottom-left" => (work.left + margin, work.bottom - h - margin),
-            "bottom-right" => (work.right - w - margin, work.bottom - h - margin),
-            "center-top" => (work.left + (work.right - work.left - w) / 2, work.top + margin),
-            _ => (work.right - w - margin, work.top + margin),
-        };
+        let (x, y) = anchored_position(work, w, h, margin, anchor);
         self.config.position.anchor = anchor.to_string();
         self.config.position.monitor = monitor_name.map(|s| s.to_string());
         self.config.position.x = None;
@@ -425,6 +423,19 @@ impl AppState {
             );
         }
         self.render(true);
+    }
+
+    /// Rebuild the layout after a size-affecting change and keep the panel visible.
+    fn refit(&mut self) {
+        self.layout = build_layout(&self.snapshot, &self.config);
+        if self.config.position.x.is_some() || self.config.position.anchor == "custom" {
+            self.clamp_into_view();
+            self.render(true);
+        } else {
+            let anchor = self.config.position.anchor.clone();
+            let monitor = self.config.position.monitor.clone();
+            self.apply_anchor(&anchor, monitor.as_deref());
+        }
     }
 
     fn save_position(&mut self) {
@@ -525,8 +536,7 @@ impl AppState {
         }
         self.restart_timer();
         self.update_dpi();
-        self.layout = build_layout(&self.snapshot, &self.config);
-        self.render(true);
+        self.refit();
     }
 
     fn register_hotkeys(&mut self) {
@@ -673,7 +683,56 @@ impl AppState {
             ];
             for (i, (label, checked)) in row_items.iter().enumerate() {
                 append_checked(rows_menu, CMD_ROW + i as u32, label, *checked);
-            }            append_submenu(menu, rows_menu, "Rows");
+            }
+            append_submenu(menu, rows_menu, "Rows");
+            // Display
+            let display_menu = CreatePopupMenu().ok()?;
+            append_checked(
+                display_menu,
+                CMD_DISPLAY_BG,
+                "Background",
+                self.config.display.background,
+            );
+            append_checked(
+                display_menu,
+                CMD_DISPLAY_MINIMAL,
+                "Minimal display (no bars)",
+                self.config.display.minimal,
+            );
+            append(display_menu, MF_SEPARATOR, 0, "");
+            append_checked(
+                display_menu,
+                CMD_DISPLAY_HORIZONTAL,
+                "Horizontal (one line)",
+                self.config.display.orientation == "horizontal",
+            );
+            append_checked(
+                display_menu,
+                CMD_DISPLAY_VERTICAL,
+                "Vertical (one per line)",
+                self.config.display.orientation == "vertical",
+            );
+            append_submenu(menu, display_menu, "Display");
+            // Style
+            let style_menu = CreatePopupMenu().ok()?;
+            let active = theme::active(&self.config);
+            for (i, t) in theme::THEMES.iter().enumerate() {
+                append_checked(
+                    style_menu,
+                    CMD_THEME + i as u32,
+                    t.label,
+                    active.map(|a| a.id) == Some(t.id),
+                );
+            }
+            append(style_menu, MF_SEPARATOR, 0, "");
+            let custom_flags = if active.is_none() {
+                MF_STRING | MF_GRAYED | MF_CHECKED
+            } else {
+                MF_STRING | MF_GRAYED
+            };
+            append(style_menu, custom_flags, 0, "Custom (edit settings.json)");
+            append(style_menu, MF_STRING, CMD_OPEN_CONFIG, "Open settings file");
+            append_submenu(menu, style_menu, "Style");
             append(menu, MF_SEPARATOR, 0, "");
             // CPU temperature helper
             let cpu_menu = CreatePopupMenu().ok()?;
@@ -724,6 +783,26 @@ impl AppState {
                     "Pulse - drag the panel, then re-enable click-through",
                     self.tray_added,
                 );
+            }
+            CMD_DISPLAY_BG => {
+                self.config.display.background = !self.config.display.background;
+                self.persist();
+                self.render(true);
+            }
+            CMD_DISPLAY_MINIMAL => {
+                self.config.display.minimal = !self.config.display.minimal;
+                self.persist();
+                self.refit();
+            }
+            CMD_DISPLAY_HORIZONTAL => {
+                self.config.display.orientation = "horizontal".to_string();
+                self.persist();
+                self.refit();
+            }
+            CMD_DISPLAY_VERTICAL => {
+                self.config.display.orientation = "vertical".to_string();
+                self.persist();
+                self.refit();
             }
             CMD_EXIT => unsafe {
                 let _ = DestroyWindow(self.hwnd);
@@ -839,8 +918,14 @@ impl AppState {
                         .sys_temp
                         .store(self.config.rows.sys_temp, Ordering::Relaxed);
                 }
-                self.layout = build_layout(&self.snapshot, &self.config);
-                self.render(true);
+                self.refit();
+            }
+            c if (CMD_THEME..CMD_THEME + 10).contains(&c) => {
+                if let Some(theme) = theme::THEMES.get((c - CMD_THEME) as usize) {
+                    theme::apply(&mut self.config, theme);
+                    self.persist();
+                    self.render(true);
+                }
             }
             c if c >= CMD_MONITOR => {
                 let monitors = Self::monitors();
@@ -950,8 +1035,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             }
             WM_DPICHANGED => {
                 app.update_dpi();
-                app.layout = build_layout(&app.snapshot, &app.config);
-                app.render(true);
+                app.refit();
                 return LRESULT(0);
             }
             WM_DISPLAYCHANGE => {
@@ -1013,6 +1097,21 @@ fn wide(text: &str) -> Vec<u16> {
     util::wide(text)
 }
 
+fn anchored_position(work: RECT, w: i32, h: i32, margin: i32, anchor: &str) -> (i32, i32) {
+    let (x, y) = match anchor {
+        "top-left" => (work.left + margin, work.top + margin),
+        "bottom-left" => (work.left + margin, work.bottom - h - margin),
+        "bottom-right" => (work.right - w - margin, work.bottom - h - margin),
+        "center-top" => (work.left + (work.right - work.left - w) / 2, work.top + margin),
+        _ => (work.right - w - margin, work.top + margin),
+    };
+    let min_x = work.left + margin;
+    let max_x = (work.right - w - margin).max(min_x);
+    let min_y = work.top + margin;
+    let max_y = (work.bottom - h - margin).max(min_y);
+    (x.clamp(min_x, max_x), y.clamp(min_y, max_y))
+}
+
 fn initial_position(config: &Config, w: i32, h: i32) -> (i32, i32) {
     let monitors = AppState::monitors();
     if let (Some(x), Some(y)) = (config.position.x, config.position.y) {
@@ -1040,13 +1139,7 @@ fn initial_position(config: &Config, w: i32, h: i32) -> (i32, i32) {
             bottom: 1080,
         });
     let margin = config.position.margin.clamp(0, 400);
-    match config.position.anchor.as_str() {
-        "top-left" => (work.left + margin, work.top + margin),
-        "bottom-left" => (work.left + margin, work.bottom - h - margin),
-        "bottom-right" => (work.right - w - margin, work.bottom - h - margin),
-        "center-top" => (work.left + (work.right - work.left - w) / 2, work.top + margin),
-        _ => (work.right - w - margin, work.top + margin),
-    }
+    anchored_position(work, w, h, margin, &config.position.anchor)
 }
 
 pub fn run(opts: RunOptions) -> i32 {
@@ -1126,8 +1219,8 @@ pub fn run(opts: RunOptions) -> i32 {
             right: 1920,
             bottom: 1080,
         });
-    let initial_w = 258;
-    let initial_h = 110;
+    let boot_layout = build_layout(&Snapshot::default(), &outcome.config);
+    let (initial_w, initial_h) = boot_layout.pixel_size(&outcome.config, 1.0);
     let (x, y) = initial_position(&outcome.config, initial_w, initial_h);
     let _ = default_work;
     let hwnd = match unsafe {
@@ -1161,6 +1254,12 @@ pub fn run(opts: RunOptions) -> i32 {
     ));
     app.hwnd = hwnd;
     app.update_dpi();
+    app.layout = build_layout(&app.snapshot, &app.config);
+    let (w, h) = app.layout.pixel_size(&app.config, app.dpi_scale);
+    let (x, y) = initial_position(&app.config, w, h);
+    unsafe {
+        let _ = SetWindowPos(hwnd, None, x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+    }
     app.taskbar_msg = unsafe {
         let name = wide("TaskbarCreated");
         RegisterWindowMessageW(PCWSTR(name.as_ptr()))
@@ -1185,7 +1284,6 @@ pub fn run(opts: RunOptions) -> i32 {
     }
 
     // First paint shows placeholders while expensive subsystems initialize.
-    app.layout = build_layout(&app.snapshot, &app.config);
     app.render(true);
     app.start_sampler();
     app.restart_timer();
