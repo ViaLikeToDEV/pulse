@@ -9,8 +9,8 @@
 #   package.cmd -Version 0.1.0
 #
 # Output:
-#   dist\Pulse-<version>-win10-x64\      (folder you can copy to a USB stick)
-#   dist\Pulse-<version>-win10-x64.zip   (same folder, zipped)
+#   dist\pulse-<version>-windows-x64\      (folder you can copy to a USB stick)
+#   dist\pulse-<version>-windows-x64.zip   (same folder, zipped)
 
 [CmdletBinding()]
 param(
@@ -80,7 +80,7 @@ $exeVersion = $Matches[1]
 if ($VerbosePreference -ne 'SilentlyContinue') { Write-Host "Binary reports pulse $exeVersion" }
 if (-not $Version) { $Version = $exeVersion }
 
-$name = "Pulse-$Version-win10-x64"
+$name = "pulse-$Version-windows-x64"
 $stage = Join-Path $OutDir $name
 $zip = Join-Path $OutDir "$name.zip"
 

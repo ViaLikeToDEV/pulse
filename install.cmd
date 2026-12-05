@@ -35,7 +35,7 @@ exit /b 0
 :after_parse
 
 if /i "%PROCESSOR_ARCHITECTURE%"=="x86" if not defined PROCESSOR_ARCHITEW6432 (
-  echo Pulse requires 64-bit Windows 10 ^(1809 or newer^).
+  echo Pulse requires 64-bit Windows 10 ^(1809 or newer^) or Windows 11.
   exit /b 1
 )
 

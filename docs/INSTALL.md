@@ -6,23 +6,26 @@ administrator rights. Those tools are only needed to compile Pulse from source.
 
 ## Requirements
 
-* 64-bit Windows 10 (1809 or newer) or Windows 11.
+* 64-bit Windows 10 (1809 or newer) or Windows 11 - the same x64 build runs on both.
 * About 2 MB of disk space.
 * NVIDIA GPU for temperature, VRAM and NVML utilization readings (optional;
   Intel and AMD GPUs work through Windows performance counters).
 * Administrator rights only for the optional CPU package temperature feature
   (PawnIO driver, installed separately).
 
+Pulse uses only Win32, Direct2D, DirectWrite, DXGI and PDH APIs that are present in
+both Windows 10 and Windows 11; there is no OS-specific build or download.
+
 ## Option A - portable kit (recommended)
 
-1. Download `Pulse-<version>-win10-x64.zip` from the
+1. Download `pulse-<version>-windows-x64.zip` from the
    [GitHub releases](https://github.com/ViaLikeToDEV/pulse/releases).
 2. If Windows marked the download, unblock it before extracting:
    right-click the ZIP -> **Properties** -> **Unblock** -> **OK**, or from
    PowerShell:
 
    ```powershell
-   Unblock-File .\Pulse-0.1.0-win10-x64.zip
+   Unblock-File .\pulse-0.1.0-windows-x64.zip
    ```
 
 3. Extract the ZIP and open the folder.
@@ -46,7 +49,8 @@ value.
 
 ## Option B - run the exe directly (no install)
 
-Copy `pulse.exe` anywhere (a USB stick, a folder of your choice) and run it.
+Copy `pulse.exe` anywhere (a USB stick, a folder of your choice) and run it. Use the
+standalone `pulse.exe` release asset or the copy inside the ZIP.
 Settings, logs and position data are stored in
 `%LOCALAPPDATA%\PulseOverlay\settings.json` regardless of where the executable
 lives. To start with Windows, use tray -> **Start with Windows**.
@@ -59,7 +63,7 @@ On a machine that already has the built binary (`dist\pulse.exe`):
 package.cmd
 ```
 
-This creates `dist\Pulse-<version>-win10-x64.zip` and the matching folder. The
+This creates `dist\pulse-<version>-windows-x64.zip` and the matching folder. The
 script only copies the existing binary; it never compiles anything and needs no
 Node.js or Rust. To rebuild Pulse from source instead, see `bootstrap.cmd` and
 `build.cmd` in the repository README.
