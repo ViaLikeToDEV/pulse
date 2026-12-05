@@ -30,8 +30,11 @@ overlay without the ads, images, background services or heavy GUI.
 * NVIDIA GPU for NVML readings (temperature, VRAM, utilization). Intel/AMD GPUs work through
   Windows PDH performance counters. CPU temperature is optional and needs the signed
   [PawnIO](https://pawnio.eu) driver (see below).
-* Build-time only: Node.js 18+ (used by the bootstrap downloader) and about 1 GB for the
-  user-local Rust toolchain.
+* **Runtime:** nothing beyond Windows itself - no Node.js, Rust, .NET, WebView, Visual C++
+  redistributable or administrator rights. The prebuilt executable imports only Windows system
+  DLLs.
+* Build-time only (never needed to install or run a prebuilt copy): Node.js 18+ (used by the
+  bootstrap downloader) and about 1 GB for the user-local Rust toolchain.
 
 ## Build
 
@@ -50,12 +53,29 @@ If the GNU toolchain cannot link on your machine, install the MSVC Build Tools a
 ## Run / install
 
 ```bat
-dist\pulse.exe            :: run directly
-install.cmd               :: copy to %LOCALAPPDATA%\PulseOverlay and start
-uninstall.cmd             :: stop, remove autostart/task/settings
+dist\pulse.exe                   :: run directly
+install.cmd                      :: copy to %LOCALAPPDATA%\PulseOverlay and start
+install.cmd /startup             :: same, plus start with Windows
+install.cmd /no-start            :: copy only
+uninstall.cmd                    :: stop, remove autostart/task/settings
 ```
 
-Enable “Start with Windows” in the tray menu (per-user `HKCU\...\Run`, no admin).
+Enable "Start with Windows" from the tray menu (per-user `HKCU\...\Run`, no admin).
+
+### Install without building
+
+Download `Pulse-<version>-win10-x64.zip` from
+[GitHub releases](https://github.com/ViaLikeToDEV/pulse/releases), extract it and run
+`install.cmd`. No Node.js, Rust, Visual Studio or administrator rights are required; the package
+contains the prebuilt executable plus `uninstall.cmd`. See [docs/INSTALL.md](docs/INSTALL.md) for
+verification, optional CPU-temperature setup and troubleshooting.
+
+On a machine that already has `dist\pulse.exe`, the same kit can be produced without compiling
+anything:
+
+```bat
+package.cmd      :: dist\Pulse-<version>-win10-x64.zip (copy only)
+```
 
 ## Controls
 
@@ -198,7 +218,9 @@ src/metrics.rs     CPU, RAM, NVML, PDH, DXGI, bridge reader
 src/bridge.rs      elevated PawnIO/IntelMSR helper
 src/startup.rs     autostart, PawnIO/task management, elevated setup
 src/perf.rs        performance recorder + diagnostics
-scripts/           bootstrap, verification, benchmark
+package.cmd        builds dist\Pulse-<version>-win10-x64.zip from dist\pulse.exe
+scripts/           bootstrap, packaging, verification, benchmark
+docs/              install and performance guides
 assets/pawnio/     fetched at build time (see NOTICE)
 ```
 
