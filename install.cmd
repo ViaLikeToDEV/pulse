@@ -72,7 +72,13 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if exist "%ROOT%uninstall.cmd" copy /y "%ROOT%uninstall.cmd" "%DEST%\uninstall.cmd" >nul 2>&1
+if exist "%ROOT%uninstall.cmd" (
+  copy /y "%ROOT%uninstall.cmd" "%DEST%\uninstall.cmd" >nul 2>&1
+  if not exist "%DEST%\uninstall.cmd" echo Warning: could not copy uninstall.cmd to the install folder.
+) else (
+  echo Warning: uninstall.cmd is missing from this kit.
+  echo Uninstalling later will need the copy from the release ZIP.
+)
 
 if defined STARTUP (
   echo Enabling start with Windows...

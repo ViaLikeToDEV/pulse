@@ -14,6 +14,9 @@
   (`ShellExecuteExW` verb `runas`). It only registers/removes the logon task and starts/stops the
   bridge. It does not install drivers; the user installs the signed PawnIO driver manually from
   the official site.
+* **Uninstaller (`uninstall.cmd`)** — runs unelevated. It asks Task Scheduler to stop the bridge
+  and requests UAC (`Start-Process -Verb RunAs`) only if a `pulse.exe` process remains after that,
+  which happens only while the elevated CPU-temperature helper is running.
 
 ## Kernel driver
 

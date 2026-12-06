@@ -101,10 +101,17 @@ temperature shows `-`).
 
 Run `uninstall.cmd` from the extracted kit, or run
 `%LOCALAPPDATA%\PulseOverlay\uninstall.cmd` (the installer copies it there).
-It stops Pulse, removes the autostart entry, removes the optional sensor task and
-deletes `%LOCALAPPDATA%\PulseOverlay` (including `settings.json`).
+It stops the overlay, asks Task Scheduler to stop and remove the optional sensor
+task, removes the autostart entry and deletes
+`%LOCALAPPDATA%\PulseOverlay` (including `settings.json`). No administrator prompt
+is normally needed.
 
-The uninstaller removes its own folder a moment after its window closes.
+If the elevated CPU temperature helper cannot be stopped, the uninstaller asks for
+administrator rights (UAC) before removing anything; cancelling that prompt leaves
+the files and settings in place. The folder is removed a moment after the window
+closes. If it is still present, read `%TEMP%\pulse-uninstall-error.txt`, sign out of
+Windows and back in (the uninstaller removes those first), then delete
+the folder.
 
 ## Troubleshooting
 
@@ -122,6 +129,11 @@ repository) and run `install.cmd` from there.
 
 **"Could not replace pulse.exe"** - close Pulse (tray -> **Exit**) and run
 `install.cmd` again.
+
+**Uninstall left the folder behind** - a locked file or a still-running CPU
+temperature helper can block deletion. Read `%TEMP%\pulse-uninstall-error.txt`,
+sign out of Windows and back in, then delete `%LOCALAPPDATA%\PulseOverlay`. If the
+sensor task is still listed, run `uninstall.cmd` again as administrator.
 
 **No overlay visible** - check the notification area for the tray icon; the
 overlay may be positioned on another monitor or off-screen. Delete the

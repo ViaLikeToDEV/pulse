@@ -57,7 +57,7 @@ dist\pulse.exe                   :: run directly
 install.cmd                      :: copy to %LOCALAPPDATA%\PulseOverlay and start
 install.cmd /startup             :: same, plus start with Windows
 install.cmd /no-start            :: copy only
-uninstall.cmd                    :: stop, remove autostart/task/settings
+uninstall.cmd                    :: stop helper/overlay, remove autostart/task/settings
 ```
 
 Enable "Start with Windows" from the tray menu (per-user `HKCU\...\Run`, no admin).
@@ -191,6 +191,7 @@ methodology and attribution.
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\verify-sensors.ps1      # vs nvidia-smi / PDH
 powershell -ExecutionPolicy Bypass -File scripts\verify-clickthrough.ps1 # window flags + hit-test
+powershell -ExecutionPolicy Bypass -File scripts\verify-uninstall.ps1    # uninstall cleanup, stubbed tools
 powershell -ExecutionPolicy Bypass -File scripts\bench.ps1 30            # budgets
 ```
 
